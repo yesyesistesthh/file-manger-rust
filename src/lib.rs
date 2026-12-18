@@ -6,18 +6,20 @@ mod highlight;
 mod perm;
 
 use android_activity::AndroidApp;
+use winit::platform::android::EventLoopBuilderExtAndroid;
 
 #[no_mangle]
 fn android_main(app: AndroidApp) {
     android_logger::init_once(
         android_logger::Config::default().with_max_level(log::LevelFilter::Info),
     );
-
+    let app_for_loop = app.clone();
     let options = eframe::NativeOptions {
-        android_app: Some(app.clone()),
+        event_loop_builder: Some(Box::new(move |builder| {
+            builder.with_android_app(app_for_loop);
+        })),
         ..Default::default()
     };
-
     let _ = eframe::run_native(
         "Fast Files",
         options,
