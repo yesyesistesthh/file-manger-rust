@@ -17,23 +17,48 @@ jobs:
 
       - uses: Swatinem/rust-cache@v2
 
+      - name: Setup Android SDK (API 33 & Build-Tools 34)
+        uses: android-actions/setup-android@v3
+        with:
+          packages: platforms;android-33 build-tools;34.0.0 platform-tools
+
+      - name: Setup Android NDK r26d
+        uses: nttld/setup-ndk@v1
+        id: setup-ndk
+        with:
+          ndk-version: r26d
+          link-to-sdk: false
+          add-to-path: true
+
+      - name: Configure SDK & NDK for cargo-apk
+        run: |
+          SDK_DIR="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          sudo rm -rf "$SDK_DIR"/build-tools/3[5-9].*
+          echo "ANDROID_NDK_HOME=${{ steps.setup-ndk.outputs.ndk-path }}" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK_ROOT=${{ steps.setup-ndk.outputs.ndk-path }}" >> "$GITHUB_ENV"
+
       - name: Install cargo-apk
         run: cargo install cargo-apk --locked
 
       - name: Create signing key
         run: |
-          keytool -genkey -v -keystore $HOME/release.keystore -alias fastfm \
+          keytool -genkey -v -keystore "${{ runner.temp }}/release.keystore" -alias fastfm \
             -keyalg RSA -keysize 2048 -validity 10000 \
             -storepass android -keypass android -dname "CN=FastFM"
 
       - name: Build release APK
         env:
-          CARGO_APK_RELEASE_KEYSTORE: /home/runner/release.keystore
+          CARGO_APK_RELEASE_KEYSTORE: ${{ runner.temp }}/release.keystore
           CARGO_APK_RELEASE_KEYSTORE_PASSWORD: android
         run: |
-          export ANDROID_NDK_HOME="$ANDROID_NDK_LATEST_HOME"
-          export ANDROID_NDK_ROOT="$ANDROID_NDK_LATEST_HOME"
-          cargo apk build --release
+          set -o pipefail
+          cargo apk build --release 2>&1 | tee /tmp/apk-build.log || {
+            echo "### Build Error" >> "$GITHUB_STEP_SUMMARY"
+            echo '```' >> "$GITHUB_STEP_SUMMARY"
+            tail -n 80 /tmp/apk-build.log >> "$GITHUB_STEP_SUMMARY"
+            echo '```' >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          }
 
       - uses: actions/upload-artifact@v4
         with:
