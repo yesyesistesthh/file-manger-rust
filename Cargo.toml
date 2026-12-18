@@ -1,0 +1,48 @@
+[package]
+name = "fastfm"
+version = "0.1.0"
+edition = "2021"
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+eframe = { version = "0.29", default-features = false, features = ["android-native-activity", "glow", "default_fonts"] }
+android-activity = "0.6"
+android_logger = "0.14"
+log = "0.4"
+jni = "0.21"
+rayon = "1"
+unicode-bidi = "0.3"
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+strip = true
+
+[package.metadata.android]
+package = "com.fastfm.app"
+apk_name = "FastFM"
+build_targets = ["aarch64-linux-android"]
+
+[package.metadata.android.sdk]
+min_sdk_version = 30
+target_sdk_version = 33
+
+[package.metadata.android.application]
+label = "Fast Files"
+
+[package.metadata.android.application.activity]
+orientation = "unspecified"
+config_changes = "orientation|screenSize|keyboardHidden|keyboard|smallestScreenSize|screenLayout|density|uiMode"
+
+[[package.metadata.android.uses_permission]]
+name = "android.permission.MANAGE_EXTERNAL_STORAGE"
+
+[[package.metadata.android.uses_permission]]
+name = "android.permission.READ_EXTERNAL_STORAGE"
+
+[[package.metadata.android.uses_permission]]
+name = "android.permission.WRITE_EXTERNAL_STORAGE"
